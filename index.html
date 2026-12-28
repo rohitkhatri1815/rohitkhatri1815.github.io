@@ -31,9 +31,23 @@
   .control-panel select {
     width: 100%;
     padding: 8px;
-    margin-bottom: 15px;
+    margin-bottom: 12px;
     border: 1px solid #ccc;
     border-radius: 4px;
+  }
+  .reset-btn {
+    width: 100%;
+    padding: 7px 10px;
+    margin-bottom: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    background: #f8fafc;
+    color: #0f172a;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .reset-btn:hover {
+    background: #e2e8f0;
   }
   .status {
     font-size: 12px;
@@ -63,6 +77,7 @@
     <option value="">पहिले प्रदेश छान्नुहोस्</option>
   </select>
 
+  <button id="reset-btn" class="reset-btn" type="button">Reset Map</button>
   <div id="status" class="status"></div>
 </div>
 
@@ -81,6 +96,7 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 
 let currentLayer = null;
 let geoJsonCache = null;
+let activeRequestId = 0;
 
 const provinces = {
   koshi: ['Taplejung', 'Panchthar', 'Ilam', 'Jhapa', 'Sankhuwasabha', 'Terhathum', 'Dhankuta', 'Bhojpur', 'Morang', 'Sunsari', 'Udayapur'],
@@ -92,8 +108,17 @@ const provinces = {
   sudurpashchim: ['Bajura', 'Bajhang', 'Doti', 'Achham', 'Kailali', 'Kanchanpur', 'Dadeldhura', 'Baitadi', 'Darchula']
 };
 
+const districtAliases = {
+  'nawalparasi east': ['nawalparasi east', 'nawalpur', 'nawalparasi'],
+  'nawalparasi west': ['nawalparasi west', 'parasi', 'nawalparasi'],
+  'rukum east': ['rukum east', 'eastern rukum', 'rukum'],
+  'rukum west': ['rukum west', 'western rukum', 'rukum'],
+  'kavrepalanchok': ['kavrepalanchok', 'kavre']
+};
+
 const provinceSelect = document.getElementById('province-select');
 const districtSelect = document.getElementById('district-select');
+const resetBtn = document.getElementById('reset-btn');
 const statusEl = document.getElementById('status');
 
 function normalizeName(value) {
@@ -104,8 +129,23 @@ function normalizeName(value) {
 }
 
 function getFeatureDistrictName(feature) {
-  const props = feature.properties || {};
-  return props.DISTRICT || props.district || props.DIST_NAME || props.name || props.NAME || '';
+  const props = feature?.properties || {};
+  return (
+    props.DISTRICT ||
+    props.district ||
+    props.DIST_NAME ||
+    props.dist_name ||
+    props.name ||
+    props.NAME ||
+    ''
+  );
+}
+
+function clearCurrentLayer() {
+  if (currentLayer) {
+    map.removeLayer(currentLayer);
+    currentLayer = null;
+  }
 }
 
 async function getNepalGeoJSON() {
@@ -118,27 +158,76 @@ async function getNepalGeoJSON() {
   return geoJsonCache;
 }
 
-provinceSelect.addEventListener('change', (e) => {
+function buildGeoJsonLayer(data, predicate, style, labelPrefix) {
+  return L.geoJSON(data, {
+    filter: predicate,
+    style,
+    onEachFeature: (feature, layer) => {
+      const featureName = getFeatureDistrictName(feature) || 'Boundary';
+      layer.bindPopup(`${labelPrefix}: ${featureName}`);
+    }
+  });
+}
+
+provinceSelect.addEventListener('change', async (e) => {
   const provinceId = e.target.value;
+  const requestId = ++activeRequestId;
 
-  if (currentLayer) {
-    map.removeLayer(currentLayer);
-    currentLayer = null;
-  }
-  map.setView(NEPAL_CENTER, NEPAL_ZOOM);
-
+  clearCurrentLayer();
   districtSelect.innerHTML = '<option value="">जिल्ला छान्नुहोस्</option>';
   districtSelect.disabled = true;
-  statusEl.textContent = '';
 
-  if (provinceId && provinces[provinceId]) {
-    provinces[provinceId].forEach((district) => {
-      const option = document.createElement('option');
-      option.value = district;
-      option.textContent = district.replace(/_/g, ' ');
-      districtSelect.appendChild(option);
+  if (!provinceId || !provinces[provinceId]) {
+    map.setView(NEPAL_CENTER, NEPAL_ZOOM);
+    statusEl.textContent = '';
+    return;
+  }
+
+  const districtList = provinces[provinceId];
+  districtList.forEach((district) => {
+    const option = document.createElement('option');
+    option.value = district;
+    option.textContent = district.replace(/_/g, ' ');
+    districtSelect.appendChild(option);
+  });
+  districtSelect.disabled = false;
+
+  statusEl.textContent = 'Loading province boundary...';
+
+  try {
+    const data = await getNepalGeoJSON();
+    if (requestId !== activeRequestId) return;
+
+    const candidateSet = new Set();
+    districtList.forEach((d) => {
+      const norm = normalizeName(d);
+      candidateSet.add(norm);
+      (districtAliases[norm] || []).forEach((alias) => candidateSet.add(alias));
     });
-    districtSelect.disabled = false;
+
+    currentLayer = buildGeoJsonLayer(
+      data,
+      (feature) => candidateSet.has(normalizeName(getFeatureDistrictName(feature))),
+      {
+        color: '#0f766e',
+        weight: 2,
+        fillColor: '#14b8a6',
+        fillOpacity: 0.15
+      },
+      'Province district'
+    ).addTo(map);
+
+    if (currentLayer.getLayers().length > 0 && currentLayer.getBounds().isValid()) {
+      map.fitBounds(currentLayer.getBounds(), { padding: [20, 20] });
+      statusEl.textContent = `Showing ${provinceId} province`;
+    } else {
+      map.setView(NEPAL_CENTER, NEPAL_ZOOM);
+      statusEl.textContent = `Province boundaries not matched in GeoJSON.`;
+    }
+  } catch (error) {
+    if (requestId !== activeRequestId) return;
+    console.error(error);
+    statusEl.textContent = 'Failed to load GeoJSON data.';
   }
 });
 
@@ -149,40 +238,60 @@ districtSelect.addEventListener('change', (e) => {
   }
 });
 
-async function loadDistrictGeoJSON(districtName) {
-  if (currentLayer) {
-    map.removeLayer(currentLayer);
-    currentLayer = null;
-  }
+resetBtn.addEventListener('click', () => {
+  activeRequestId++;
+  clearCurrentLayer();
+  provinceSelect.value = '';
+  districtSelect.innerHTML = '<option value="">पहिले प्रदेश छान्नुहोस्</option>';
+  districtSelect.disabled = true;
+  map.setView(NEPAL_CENTER, NEPAL_ZOOM);
+  statusEl.textContent = '';
+});
 
+async function loadDistrictGeoJSON(districtName) {
+  const requestId = ++activeRequestId;
+  clearCurrentLayer();
   statusEl.textContent = 'Loading boundary...';
 
   try {
     const data = await getNepalGeoJSON();
-    const target = normalizeName(districtName);
+    if (requestId !== activeRequestId) return;
 
-    currentLayer = L.geoJSON(data, {
-      filter: (feature) => normalizeName(getFeatureDistrictName(feature)) === target,
-      style: {
-        color: '#1d4ed8',
-        weight: 2.5,
-        fillColor: '#3b82f6',
-        fillOpacity: 0.25
+    const normalizedTarget = normalizeName(districtName);
+    const candidates = districtAliases[normalizedTarget] || [normalizedTarget];
+
+    let matchedLayer = null;
+    for (const candidate of candidates) {
+      const layer = buildGeoJsonLayer(
+        data,
+        (feature) => normalizeName(getFeatureDistrictName(feature)) === candidate,
+        {
+          color: '#1d4ed8',
+          weight: 2.5,
+          fillColor: '#3b82f6',
+          fillOpacity: 0.25
+        },
+        'District'
+      );
+      if (layer.getLayers().length > 0) {
+        matchedLayer = layer;
+        break;
       }
-    }).addTo(map);
+    }
 
-    const layers = currentLayer.getLayers();
-    if (layers.length === 0) {
-      statusEl.textContent = `Boundary not found for ${districtName}.`;
+    if (!matchedLayer) {
+      statusEl.textContent = `Boundary not found for ${districtName.replace(/_/g, ' ')}.`;
       return;
     }
 
+    currentLayer = matchedLayer.addTo(map);
     const bounds = currentLayer.getBounds();
     if (bounds.isValid()) {
       map.fitBounds(bounds, { padding: [20, 20] });
     }
     statusEl.textContent = `Showing ${districtName.replace(/_/g, ' ')}`;
   } catch (error) {
+    if (requestId !== activeRequestId) return;
     console.error(error);
     statusEl.textContent = 'Failed to load GeoJSON data.';
   }
