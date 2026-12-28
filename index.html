@@ -107,9 +107,13 @@ function loadDistrictGeoJSON(districtName) {
   // उदाहरणका लागि:
   fetch('https://raw.githubusercontent.com/opentechcommunity/map-of-nepal/master/nepal.geojson')
 .then(response => response.json())
-.then(data => {
-currentLayer = L.geoJSON(data).addTo(map);
-})
+.then(data => 
+      currentLayer = L.geoJSON(data, {
+      filter: function(feature) {
+        return feature.properties.DISTRICT === districtName;
+      }
+    }).addTo(map);
+
 .catch(error => console.error(error));
 
 </script>
