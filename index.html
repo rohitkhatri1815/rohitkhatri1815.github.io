@@ -1,112 +1,116 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nepal Interactive Map</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <style>
-        #map { height: 100vh; width: 100%; }
-        .control-panel {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            z-index: 1000;
-            background: white;
-            padding: 15px;
-            border-radius: 8px;
-            box-shadow: 0 0 15px rgba(0,0,0,0.3);
-            font-family: Arial, sans-serif;
-            width: 250px;
-        }
-        .control-panel label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: bold;
-        }
-        .control-panel select {
-            width: 100%;
-            padding: 8px;
-            margin-bottom: 15px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nepal Interactive Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+#map { height: 100vh; width: 100%; }
+.control-panel {
+  position: absolute; top: 10px; right: 10px;
+  z-index: 1000;
+  background: white;
+  padding: 15px;
+  border-radius: 8px;
+  box-shadow: 0 0 15px rgba(0,0,0,0.3);
+  font-family: Arial, sans-serif;
+  width: 250px;
+}
+.control-panel label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: bold;
+}
+.control-panel select {
+  width: 100%;
+  padding: 8px;
+  margin-bottom: 15px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+</style>
 </head>
 <body>
-    <div id="map"></div>
-    
-    <div class="control-panel">
-        <label for="province-select">प्रदेश छान्नुहोस्:</label>
-        <select id="province-select">
-            <option value="">प्रदेश छान्नुहोस्</option>
-            <option value="koshi">प्रदेश १ (कोशी)</option>
-            <option value="madhesh">मधेश प्रदेश</option>
-            <option value="bagmati">बागमती प्रदेश</option>
-            <option value="gandaki">गण्डकी प्रदेश</option>
-            <option value="lumbini">लुम्बिनी प्रदेश</option>
-            <option value="karnali">कर्णाली प्रदेश</option>
-            <option value="sudurpashchim">सुदूरपश्चिम प्रदेश</option>
-        </select>
+<div id="map"></div>
 
-        <label for="district-select">जिल्ला छान्नुहोस्:</label>
-        <select id="district-select" disabled>
-            <option value="">पहिले प्रदेश छान्नुहोस्</option>
-        </select>
-    </div>
+<div class="control-panel">
+  <label for="province-select">प्रदेश छान्नुहोस्:</label>
+  <select id="province-select">
+    <option value="">प्रदेश छान्नुहोस्</option>
+    <option value="koshi">प्रदेश १ (कोशी)</option>
+    <option value="madhesh">मधेस प्रदेश</option>
+    <option value="bagmati">बागमती प्रदेश</option>
+    <option value="gandaki">गण्डकी प्रदेश</option>
+    <option value="lumbini">लुम्बिनी प्रदेश</option>
+    <option value="karnali">कर्णाली प्रदेश</option>
+    <option value="sudurpashchim">सुदूरपश्चिम प्रदेश</option>
+  </select>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script>
-        var map = L.map('map').setView([28.3949, 84.1240], 7);
-        
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19
-        }).addTo(map);
+  <label for="district-select">जिल्ला छान्नुहोस्:</label>
+  <select id="district-select" disabled>
+    <option value="">पहिले प्रदेश छान्नुहोस्</option>
+  </select>
+</div>
 
-        var currentLayer = null;
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script
+<script>
+var map = L.map('map').setView([28.3949, 84.1240], 7);
 
-        // प्रत्येक प्रदेशअन्तर्गतका जिल्लाहरूको विवरण
-        var provinces = {
-            'koshi': ['Taplejung', 'Panchthar', 'Ilam', 'Jhapa', 'Sankhuwasabha', 'Terhathum', 'Dhankuta', 'Bhojpur', 'Solu','Morang', 'Sunsari', 'Udayapur'],
-            'madhesh': ['Saptari', 'Siraha', 'Dhanusha', 'Mahottari', 'Sarlahi', 'Rautahat', 'Bara', 'Parsa'],
-            'bagmati': ['Dolakha', 'Sindhupalchok', 'Ramechhap', 'Sindhuli', 'Kavrepalanchok', 'Lalitpur', 'Bhaktapur', 'Kathmandu', 'Nuwakot', 'Rasuwa', 'Dhading', 'Makwanpur', 'Chitwan'],
-            'gandaki': ['Gorkha', 'Lamjung', 'Tanahun', 'Kaski', 'Manang', 'Mustang', 'Myagdi', 'Parbat', 'Baglung', 'Syangja', 'Palpa', 'Gulmi', 'Arghakhanchi'],
-            'lumbini': [],
-            'karnali': [],
-            'sudurpashchim': []
-        };
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19
+}).addTo(map);
 
-        document.getElementById('province-select').addEventListener('change', function(e) {
-            var provinceId = e.target.value;
-            var districtSelect = document.getElementById('district-select');
-            
-            districtSelect.innerHTML = '<option value="">जिल्ला छान्नुहोस्</option>';
-            districtSelect.disabled = true;
+var currentLayer = null;
 
-            if (provinceId && provinces[provinceId]) {
-                provinces[provinceId].forEach(function(district) {
-                    var option = document.createElement('option');
-                    option.value = district;
-                    option.textContent = district;
-                    districtSelect.appendChild(option);
-                });
-                districtSelect.disabled = false;
-            }
-        });
+// प्रत्येक प्रदेशअन्तर्गतका जिल्लाहरूको विवरण
+var provinces = {
+  koshi: ['Taplejung', 'Panchthar', 'Ilam', 'Jhapa', 'Sankhuwasabha', 'Terhathum', 'Dhankuta', 'Bhojpur', 'Morang', 'Sunsari', 'Udayapur'],
+  madhesh: ['Saptari', 'Siraha', 'Dhanusha', 'Mahottari', 'Sarlahi', 'Rautahat', 'Bara', 'Parsa'],
+  bagmati: ['Dolakha', 'Sindhupalchok', 'Rasuwa', 'Dhading', 'Nuwakot', 'Kathmandu', 'Lalitpur', 'Bhaktapur', 'Makwanpur', 'Chitwan', 'Kavrepalanchok', 'Sindhuli', 'Ramechap'],
+  gandaki: ['Gorkha', 'Lamjung', 'Tanahun', 'Kaski', 'Manang', 'Mustang', 'Myagdi', 'Parbat', 'Baglung', 'Kaski' (duplicate removed if needed/Myagdi],
+  lumbini: ['Nawalparasi_West', 'Nawalparasi_East', 'Rupandehi', 'Kapilvastu', 'Arghakhanchi', 'Gulmi', 'Palpa', 'Pyuthan', 'Rolpa', 'Eastern_</td>Rukum', 'Banke', 'Bardiya'],
+  karnali: ['Dolpa', 'Mugu', 'Humla', 'Jumla', 'Kalikot', 'Mugu' (deduplicated), 'Salyan', 'Surkhet', 'Dailekh', 'Jajarkot', 'Western_Rukum'],
+  sudurpashchim: ['Bajura', 'Bajhang', 'Doti', 'Achham', 'Kailali', 'Kanchanpur', 'Dadeldhura', 'Baitadi', 'Darchula'],
+};
 
-        document.getElementById('district-select').addEventListener('change', function(e) {
-            var districtName = e.target.value;
-            if (districtName) {
-                // यहाँ सम्बन्धित जिल्लाको GeoJSON लोड र फिल्टरिङ गरिने लजिक रहन्छ
-            }
-        });
+document.getElementById('province-select').addEventListener('change', function(e) {
+  var provinceId = e.target.value;
+  var districtSelect = document.getElementById('district-select');
 
-        // जिल्ला GeoJSON डेटा लोड गर्ने फंक्शन (नमुना)
-        function loadDistrictGeoJSON(districtName) {
-            if (currentLayer) map.removeLayer(currentLayer);
-            
-            // विस्तृत फिल्टरिङका लागि प्रत्येक जिल्लाको GeoJSON आवश्यक पर्दछ
-        }
-    </script>
+  districtSelect.innerHTML = '<option value="">जिल्ला छान्नुहोस्</option>';
+  districtSelect.disabled = true;
+
+  if (provinceId && provinces[provinceId]) {
+    provinces[provinceId].forEach(function(district) {
+      var option = document.createElement('option');
+      option.value = district;
+      option.textContent = district;
+      districtSelect.appendChild(option);
+    });
+    districtSelect.disabled = false;
+  }
+});
+
+document.getElementById('district-select').addEventListener('change', function(e) {
+  var districtName = e.target.value;
+  if (districtName) {
+    loadDistrictGeoJSON(districtName);
+  }
+});
+
+function loadDistrictGeoJSON(districtName) {
+  if (currentLayer) {
+    map.removeLayer(currentLayer);
+  }
+  // नमुना कोड: यहाँ सम्बन्धित जिल्लाको GeoJSON फाइल फेच गर्ने वा लेयर थप्ने कोड राख्नुहोस्
+  // उदाहरणका लागि:
+  // fetch('path/tosub/' + districtName + '.geojson')
+  //   .then(response => response.json())
+  //   .then(data => {
+  //     currentLayer = L.geoJSON(data).addTo(map);
+  //   });
+}
+</script>
 </body>
 </html>
