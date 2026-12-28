@@ -3,22 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Leaflet Map</title>
-    <!-- Leaflet CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <style>
-        #map { height: 100vh; width: 100%; }
-    </style>
-</head>
-<body>
-    <div id="map"></div>
-    <!DOCTYPE html>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nepal Province & District Map</title>
+    <title>Nepal Interactive Map</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
         #map { height: 100vh; width: 100%; }
@@ -32,6 +17,7 @@
             border-radius: 8px;
             box-shadow: 0 0 15px rgba(0,0,0,0.3);
             font-family: Arial, sans-serif;
+            width: 250px;
         }
         .control-panel label {
             display: block;
@@ -54,13 +40,13 @@
         <label for="province-select">प्रदेश छान्नुहोस्:</label>
         <select id="province-select">
             <option value="">प्रदेश छान्नुहोस्</option>
-            <option value="1">प्रदेश १ (कोशी)</option>
-            <option value="2">मधेश प्रदेश</option>
-            <option value="3">बागमती प्रदेश</option>
-            <option value="4">गण्डकी प्रदेश</option>
-            <option value="5">लुम्बिनी प्रदेश</option>
-            <option value="6">कर्णाली प्रदेश</option>
-            <option value="7">सुदूरपश्चिम प्रदेश</option>
+            <option value="koshi">प्रदेश १ (कोशी)</option>
+            <option value="madhesh">मधेश प्रदेश</option>
+            <option value="bagmati">बागमती प्रदेश</option>
+            <option value="gandaki">गण्डकी प्रदेश</option>
+            <option value="lumbini">लुम्बिनी प्रदेश</option>
+            <option value="karnali">कर्णाली प्रदेश</option>
+            <option value="sudurpashchim">सुदूरपश्चिम प्रदेश</option>
         </select>
 
         <label for="district-select">जिल्ला छान्नुहोस्:</label>
@@ -79,41 +65,47 @@
 
         var currentLayer = null;
 
-        // यहाँ तपाईंले आफ्नो पूर्ण जिल्लाको GeoJSON वा सम्बन्धित सर्भरबाट डेटा लिंक गर्नुपर्ने हुन्छ।
+        // प्रत्येक प्रदेशअन्तर्गतका जिल्लाहरूको विवरण
+        var provinces = {
+            'koshi': ['Taplejung', 'Panchthar', 'Ilam', 'Jhapa', 'Sankhuwasabha', 'Terhathum', 'Dhankuta', 'Bhojpur', 'Solu','Morang', 'Sunsari', 'Udayapur'],
+            'madhesh': ['Saptari', 'Siraha', 'Dhanusha', 'Mahottari', 'Sarlahi', 'Rautahat', 'Bara', 'Parsa'],
+            'bagmati': ['Dolakha', 'Sindhupalchok', 'Ramechhap', 'Sindhuli', 'Kavrepalanchok', 'Lalitpur', 'Bhaktapur', 'Kathmandu', 'Nuwakot', 'Rasuwa', 'Dhading', 'Makwanpur', 'Chitwan'],
+            'gandaki': ['Gorkha', 'Lamjung', 'Tanahun', 'Kaski', 'Manang', 'Mustang', 'Myagdi', 'Parbat', 'Baglung', 'Syangja', 'Palpa', 'Gulmi', 'Arghakhanchi'],
+            'lumbini': [],
+            'karnali': [],
+            'sudurpashchim': []
+        };
 
         document.getElementById('province-select').addEventListener('change', function(e) {
             var provinceId = e.target.value;
             var districtSelect = document.getElementById('district-select');
             
-            // यहाँ प्रदेशअनुसार जिल्लाहरूको ड्रपडाउन भर्ने Logic आउँछ।
-            // अहिले उदाहरणका लागि सिमाना लोडर मात्र देखाइएको छ।
-            
-            districtSelect.disabled = !provinceId;
-            if (provinceId) {
-                // सम्बन्धित प्रदेशको GeoJSON URL लोड गर्ने
-                var url = 'https://raw.githubusercontent.com/martinjc/UK-GeoJSON/master/json/administrative/np/prov.json';
-                loadGeoJSON(url, '#3388ff');
-            } else {
-                if (currentLayer) map.removeLayer(currentLayer);
+            districtSelect.innerHTML = '<option value="">जिल्ला छान्नुहोस्</option>';
+            districtSelect.disabled = true;
+
+            if (provinceId && provinces[provinceId]) {
+                provinces[provinceId].forEach(function(district) {
+                    var option = document.createElement('option');
+                    option.value = district;
+                    option.textContent = district;
+                    districtSelect.appendChild(option);
+                });
+                districtSelect.disabled = false;
             }
         });
 
-        function loadGeoJSON(url, color) {
-            if (currentLayer) {
-                map.removeLayer(currentLayer);
+        document.getElementById('district-select').addEventListener('change', function(e) {
+            var districtName = e.target.value;
+            if (districtName) {
+                // यहाँ सम्बन्धित जिल्लाको GeoJSON लोड र फिल्टरिङ गरिने लजिक रहन्छ
             }
-            fetch(url)
-                .then(response => response.json())
-                .then(data => {
-                    currentLayer = L.geoJSON(data, {
-                        style: {
-                            color: color,
-                            weight: 2,
-                            fillOpacity: 0.1
-                        }
-                    }).addTo(map);
-                    map.fitBounds(currentLayer.getBounds());
-                });
+        });
+
+        // जिल्ला GeoJSON डेटा लोड गर्ने फंक्शन (नमुना)
+        function loadDistrictGeoJSON(districtName) {
+            if (currentLayer) map.removeLayer(currentLayer);
+            
+            // विस्तृत फिल्टरिङका लागि प्रत्येक जिल्लाको GeoJSON आवश्यक पर्दछ
         }
     </script>
 </body>
