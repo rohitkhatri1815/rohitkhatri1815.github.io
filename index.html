@@ -176,8 +176,7 @@
       districtSelect.appendChild(opt);
     });
 
-    const filtered = allFeatures.filter(f => getProvince(f) === prov);
-    renderGeoJson(filtered, true, true);
+    renderGeoJson(allFeatures.filter(f => getProvince(f) === prov), true, true);
   });
 
   districtSelect.addEventListener('change', () => {
@@ -205,8 +204,7 @@
       localSelect.appendChild(opt);
     });
 
-    const filtered = allFeatures.filter(f => getDistrict(f) === dist);
-    renderGeoJson(filtered, true, true);
+    renderGeoJson(allFeatures.filter(f => getDistrict(f) === dist), true, true);
   });
 
   localSelect.addEventListener('change', () => {
@@ -214,15 +212,15 @@
     const localName = localSelect.value;
 
     if (!localName) {
-      const filtered = allFeatures.filter(f => getDistrict(f) === dist);
-      renderGeoJson(filtered, true, true);
+      renderGeoJson(allFeatures.filter(f => getDistrict(f) === dist), true, true);
       return;
     }
 
-    const filtered = allFeatures.filter(
-      f => getDistrict(f) === dist && getLocal(f) === localName
+    renderGeoJson(
+      allFeatures.filter(f => getDistrict(f) === dist && getLocal(f) === localName),
+      true,
+      true
     );
-    renderGeoJson(filtered, true, true);
   });
 
   resetBtn.addEventListener('click', () => {
