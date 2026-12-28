@@ -17,34 +17,71 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Leaflet Map</title>
+    <title>Nepal Boundary Map</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
         #map { height: 100vh; width: 100%; }
+        #layer-control {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
     </style>
 </head>
 <body>
     <div id="map"></div>
+    
+    <div id="layer-control">
+        <label for="layer-select">सिमाना छान्नुहोस्:</label>
+        <select id="layer-select">
+            <option value="none">कुनै पनि होइन</option>
+            <option value="province">प्रदेश (Province)</option>
+            <option value="district">जिल्ला (District)</option>
+        </select>
+    </div>
+
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-        var map = L.map('map').setView([27.7172, 85.3240], 7);
+        var map = L.map('map').setView([28.3949, 84.1240], 7);
         
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19
         }).addTo(map);
 
-        fetch('https://raw.githubusercontent.com/martinjc/UK-GeoJSON/master/json/administrative/np/prov.json')
-            .then(response => response.json())
-            .then(data => {
-                L.geoJSON(data, {
-                    style: {
-                        color: "#3388ff",
-                        weight: 2,
-                        fillOpacity: 0.1
-                    }
-                }).addTo(map);
-            })
-            .catch(error => console.error('Error loading geojson:', error));
+        var currentLayer = null;
+
+        function loadGeoJSON(url, color) {
+            if (currentLayer) {
+                map.removeLayer(currentLayer);
+            }
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    currentLayer = L.geoJSON(data, {
+                        style: {
+                            color: color,
+                            weight: 2,
+                            fillOpacity: 0.1
+                        }
+                    }).addTo(map);
+                });
+        }
+
+        document.getElementById('layer-select').addEventListener('change', function(e) {
+            var value = e.target.value;
+            if (value === 'province') {
+                loadGeoJSON('https://raw.githubusercontent.com/martinjc/UK-GeoJSON/master/json/administrative/np/prov.json', '#3388ff');
+            } else if (value === 'district') {
+                loadGeoJSON('https://raw.githubusercontent.com/martinjc/UK-GeoJSON/master/json/administrative/np/dist.json', '#ff3333');
+            } else {
+                if (currentLayer) map.removeLayer(currentLayer);
+            }
+        });
     </script>
 </body>
 </html>
