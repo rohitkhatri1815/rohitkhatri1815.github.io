@@ -105,12 +105,13 @@ function loadDistrictGeoJSON(districtName) {
   }
   // नमुना कोड: यहाँ सम्बन्धित जिल्लाको GeoJSON फाइल फेच गर्ने वा लेयर थप्ने कोड राख्नुहोस्
   // उदाहरणका लागि:
-  // fetch('path/tosub/' + districtName + '.geojson')
-  //   .then(response => response.json())
-  //   .then(data => {
-  //     currentLayer = L.geoJSON(data).addTo(map);
-  //   });
-}
+  fetch('https://github.com/opentechcommunity/map-of-nepal/blob/a3f49f886ba5e0da00d85f451c49492bfdd4239c/nepal.geojson')
+.then(response => response.json())
+.then(data => {
+currentLayer = L.geoJSON(data).addTo(map);
+})
+.catch(error => console.error(error));
+
 </script>
 </body>
 </html>
