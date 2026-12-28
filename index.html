@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -5,29 +6,40 @@
 <title>Nepal Interactive Map</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
-#map { height: 100vh; width: 100%; }
-.control-panel {
-  position: absolute; top: 10px; right: 10px;
-  z-index: 1000;
-  background: white;
-  padding: 15px;
-  border-radius: 8px;
-  box-shadow: 0 0 15px rgba(0,0,0,0.3);
-  font-family: Arial, sans-serif;
-  width: 250px;
-}
-.control-panel label {
-  display: block;
-  margin-bottom: 5px;
-  font-weight: bold;
-}
-.control-panel select {
-  width: 100%;
-  padding: 8px;
-  margin-bottom: 15px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-}
+  html, body, #map {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+  }
+  .control-panel {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 1000;
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.3);
+    font-family: Arial, sans-serif;
+    width: 260px;
+  }
+  .control-panel label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+  }
+  .control-panel select {
+    width: 100%;
+    padding: 8px;
+    margin-bottom: 15px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+  }
+  .status {
+    font-size: 12px;
+    color: #555;
+    min-height: 16px;
+  }
 </style>
 </head>
 <body>
@@ -43,79 +55,137 @@
     <option value="gandaki">गण्डकी प्रदेश</option>
     <option value="lumbini">लुम्बिनी प्रदेश</option>
     <option value="karnali">कर्णाली प्रदेश</option>
-    <option value="sudurpashchim">सुदूरपश्चिम प्रशेद</option>
+    <option value="sudurpashchim">सुदूरपश्चिम प्रदेश</option>
   </select>
 
   <label for="district-select">जिल्ला छान्नुहोस्:</label>
   <select id="district-select" disabled>
     <option value="">पहिले प्रदेश छान्नुहोस्</option>
   </select>
+
+  <div id="status" class="status"></div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-var map = L.map('map').setView([28.3949, 84.1240], 7);
+const GEOJSON_URL = 'https://raw.githubusercontent.com/opentechcommunity/map-of-nepal/master/nepal.geojson';
+const NEPAL_CENTER = [28.3949, 84.1240];
+const NEPAL_ZOOM = 7;
+
+const map = L.map('map').setView(NEPAL_CENTER, NEPAL_ZOOM);
 
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19
+  maxZoom: 19,
+  attribution: '&copy; OpenStreetMap contributors'
 }).addTo(map);
 
-var currentLayer = null;
+let currentLayer = null;
+let geoJsonCache = null;
 
-// प्रत्येक प्रदेशअन्तर्गतका जिल्लाहरूको विवरण
-var provinces = {
+const provinces = {
   koshi: ['Taplejung', 'Panchthar', 'Ilam', 'Jhapa', 'Sankhuwasabha', 'Terhathum', 'Dhankuta', 'Bhojpur', 'Morang', 'Sunsari', 'Udayapur'],
   madhesh: ['Saptari', 'Siraha', 'Dhanusha', 'Mahottari', 'Sarlahi', 'Rautahat', 'Bara', 'Parsa'],
   bagmati: ['Dolakha', 'Sindhupalchok', 'Rasuwa', 'Dhading', 'Nuwakot', 'Kathmandu', 'Lalitpur', 'Bhaktapur', 'Makwanpur', 'Chitwan', 'Kavrepalanchok', 'Sindhuli', 'Ramechhap'],
   gandaki: ['Gorkha', 'Lamjung', 'Tanahun', 'Kaski', 'Manang', 'Mustang', 'Myagdi', 'Parbat', 'Baglung', 'Nawalparasi_East'],
   lumbini: ['Nawalparasi_West', 'Rupandehi', 'Kapilvastu', 'Arghakhanchi', 'Gulmi', 'Palpa', 'Pyuthan', 'Rolpa', 'Rukum_East', 'Banke', 'Bardiya'],
   karnali: ['Dolpa', 'Mugu', 'Humla', 'Jumla', 'Kalikot', 'Salyan', 'Surkhet', 'Dailekh', 'Jajarkot', 'Rukum_West'],
-  sudurpashchim: ['Bajura', 'Bajhang', 'Doti', 'Achham', 'Kailali', 'Kanchanpur', 'Dadeldhura', 'Baitadi', 'Darchula'],
+  sudurpashchim: ['Bajura', 'Bajhang', 'Doti', 'Achham', 'Kailali', 'Kanchanpur', 'Dadeldhura', 'Baitadi', 'Darchula']
 };
 
-document.getElementById('province-select').addEventListener('change', function(e) {
-  var provinceId = e.target.value;
-  var districtSelect = document.getElementById('district-select');
+const provinceSelect = document.getElementById('province-select');
+const districtSelect = document.getElementById('district-select');
+const statusEl = document.getElementById('status');
+
+function normalizeName(value) {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/[\s_-]+/g, ' ')
+    .trim();
+}
+
+function getFeatureDistrictName(feature) {
+  const props = feature.properties || {};
+  return props.DISTRICT || props.district || props.DIST_NAME || props.name || props.NAME || '';
+}
+
+async function getNepalGeoJSON() {
+  if (geoJsonCache) return geoJsonCache;
+  const response = await fetch(GEOJSON_URL);
+  if (!response.ok) {
+    throw new Error(`GeoJSON request failed (${response.status})`);
+  }
+  geoJsonCache = await response.json();
+  return geoJsonCache;
+}
+
+provinceSelect.addEventListener('change', (e) => {
+  const provinceId = e.target.value;
+
+  if (currentLayer) {
+    map.removeLayer(currentLayer);
+    currentLayer = null;
+  }
+  map.setView(NEPAL_CENTER, NEPAL_ZOOM);
 
   districtSelect.innerHTML = '<option value="">जिल्ला छान्नुहोस्</option>';
   districtSelect.disabled = true;
+  statusEl.textContent = '';
 
   if (provinceId && provinces[provinceId]) {
-    provinces[provinceId].forEach(function(district) {
-      var option = document.createElement('option');
+    provinces[provinceId].forEach((district) => {
+      const option = document.createElement('option');
       option.value = district;
-      option.textContent = district;
+      option.textContent = district.replace(/_/g, ' ');
       districtSelect.appendChild(option);
     });
     districtSelect.disabled = false;
   }
 });
 
-document.getElementById('district-select').addEventListener('change', function(e) {
-  var districtName = e.target.value;
+districtSelect.addEventListener('change', (e) => {
+  const districtName = e.target.value;
   if (districtName) {
     loadDistrictGeoJSON(districtName);
   }
 });
 
-function loadDistrictGeoJSON(districtName) {
+async function loadDistrictGeoJSON(districtName) {
   if (currentLayer) {
     map.removeLayer(currentLayer);
+    currentLayer = null;
   }
-  fetch('https://99: 'https://raw.githubusercontent.com/opentechcommunity/map-of-nepal/master/nepal.geojson')
-    .then(function(response) {
-      return response.json();
-    })
-    .then(function(data) {
-      currentLayer = L.geoJSON(data, {
-        filter: function(feature) {
-          return feature.properties.DISTRICT === districtName;
-        }
-      }).addTo(map);
-    })
-    .catch(function(error) {
-      console.error(error);
-    });
+
+  statusEl.textContent = 'Loading boundary...';
+
+  try {
+    const data = await getNepalGeoJSON();
+    const target = normalizeName(districtName);
+
+    currentLayer = L.geoJSON(data, {
+      filter: (feature) => normalizeName(getFeatureDistrictName(feature)) === target,
+      style: {
+        color: '#1d4ed8',
+        weight: 2.5,
+        fillColor: '#3b82f6',
+        fillOpacity: 0.25
+      }
+    }).addTo(map);
+
+    const layers = currentLayer.getLayers();
+    if (layers.length === 0) {
+      statusEl.textContent = `Boundary not found for ${districtName}.`;
+      return;
+    }
+
+    const bounds = currentLayer.getBounds();
+    if (bounds.isValid()) {
+      map.fitBounds(bounds, { padding: [20, 20] });
+    }
+    statusEl.textContent = `Showing ${districtName.replace(/_/g, ' ')}`;
+  } catch (error) {
+    console.error(error);
+    statusEl.textContent = 'Failed to load GeoJSON data.';
+  }
 }
 </script>
 </body>
