@@ -4,21 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Nepal Interactive Map</title>
-    
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
-  html, body, #map { height: 100%; width: 100%; margin: 0; }
+  html, body, #map { height: 100%; width: 100%; margin: 0; font-family: Arial, sans-serif; }
   .control-panel {
     position: absolute; top: 10px; right: 10px; z-index: 1000;
     background: white; padding: 15px; border-radius: 8px;
-    box-shadow: 0 0 15px rgba(0, 0, 0, 0.3); font-family: Arial, sans-serif; width: 280px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.3); width: 280px;
   }
   .control-panel label { display: block; margin-bottom: 5px; font-weight: bold; }
   .control-panel select { width: 100%; padding: 8px; margin-bottom: 12px; border: 1px solid #ccc; border-radius: 4px; }
   .reset-btn {
     width: 100%; padding: 7px 10px; margin-bottom: 10px; border: 1px solid #cbd5e1;
-    border-radius: 4px; background: #f8fafc; color: #0f172a; font-weight: bold; cursor: pointer;
-  }
+    border-radius: 4px; background: #f8fafc; color: #0f172a; font-weight: bold; cursor: pointer; }
   .reset-btn:hover { background: #e2e8f0; }
 </style>
 </head>
@@ -53,13 +51,147 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  // 1. Initialize the map
-  const map = L.map('map').setView([28.3949, 84.1240], 7);
+  const map = L.map('map').setView([28.3949, 84.110, 7);
 
-  // 2. Base layers
-  const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 18,
-    attribution: '© OpenStreetMap contributors'
-  }).addTo(map);
+  const tileLayers = {
+    osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap'
+    }).addTo(map),
+    hybrid: L.layerGroup([
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: 'Tiles © Esri'
+      })
+    ])
+  };
 
-—
+  document.getElementById('baseLayer').addEventListener('change', (e) => {
+    Object.values(tileLayers).forEach(layer => map.removeLayer(layer));
+    tileLayers[e.target.value].addTo(map);
+  });
+
+  const geojsonUrl = 'https://raw.githubusercontent.com/OpenDataNepal/geojson/master/local_level.json';
+  let geojsonLayer = null;
+  let allFeatures = [];
+
+  const provinceSelect = document.getElementById('provinceSelect');
+  const districtSelect = document.getElementById('districtSelect');
+  const localSelect = document.getElementById('localSelect');
+  const resetBtn = document.getElementById('resetBtn');
+
+  fetch(geojsonUrl)
+    .then(response => response.json())
+    .then(data => {
+      allFeatures = data.features;
+      populateProvinces();
+      geojsonLayer = L.geoJSON(data, {
+        style: () => ({ color: '#0077be', weight: 1.5, fillOpacity: 0.1 }),
+        onEachFeature: (feature, layer) => {
+          layer.bindPopup(`<b>${feature.properties.local || feature.properties.NAME || 'स्थान'}</b>`);
+          layer.on({
+            mouseover: (e) => { e.target.setStyle({ fillOpacity: 0.5, color: '#ff7800' }); },
+            mouseout: (e) => { geojsonLayer.resetStyle(e.target); },
+            click: (e) => { map.fitBounds(e.target.getBounds()); }
+          });
+        }
+      }).addTo(map);
+    });
+
+  function populateProvinces() {
+    const provinces = [...new Set(allFeatures.map(f => f.properties.province || f.properties.PROVINCE || ''))].filter(Boolean);
+    provinces.sort().forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p;
+      opt.textContent = p;
+      provinceSelect.appendChild(opt);
+    });
+  }
+
+  provinceSelect.addEventListener('change', () => {
+    const prov = provinceSelect.value;
+    districtSelect.innerHTML = '<option value="">सबै जिल्लाहरू</option>';
+    localSelect.innerHTML = '<option value="">सबै स्थानीय तहहरू</option>';
+    districtSelect.disabled = !prov;
+    localSelect.disabled = true;
+
+    if (!prov) {
+      map.setView([28.3949, 84.1240], 7);
+      return;
+    }
+
+    const districts = [...new Set(allFeatures
+      .filter(f => (f.properties.province || f.properties.PROVINCE) == prov)
+      .map(f => f.properties.district || f.properties.DISTRICT || ''))].filter(Boolean);
+
+    districts.sort().forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d;
+      opt.textContent = d;
+      districtSelect.appendChild(opt);
+    });
+
+    filterAndZoom(f => (f.properties.province || f.properties.PROVINCE) == prov);
+  });
+
+  districtSelect.addEventListener('change', () => {
+    const dist = districtSelect.value;
+    localSelect.innerHTML = '<option value="">सबै स्थानीय तहहरू</option>';
+    localSelect.disabled = !dist;
+
+    if (!dist) {
+      provinceSelect.dispatchEvent(new Event('change'));
+      return;
+    }
+
+    const locals = [...new Set(allFeatures
+      .filter(f => (f.properties.district || f.properties.DISTRICT) == dist)
+      .map(f => f.properties.local || f.properties.NAME || ''))].filter(Boolean);
+
+    locals.sort().forEach(l => {
+      const opt = document.createElement('option');
+      opt.value = l;
+      opt.textContent = l;
+      localSelect.appendChild(opt);
+    });
+
+    filterAndZoom(f => (f.properties.district || f.properties.DISTRICT) == dist);
+  });
+
+  localSelect.addEventListener('change', () => {
+    const localName = localSelect.value;
+    if (!localName) return;
+    filterAndZoom(f => (f.properties.local || f.properties.NAME) == localName);
+  });
+
+  function filterAndZoom(filterFn) {
+    if (geojsonLayer) map.removeLayer(geojsonLayer);
+    const filtered = allFeatures.filter(filterFn);
+    geojsonLayer = L.geoJSON({ type: 'FeatureCollection', features: filtered }, {
+      style: () => ({ color: '#d9534f', weight: 2, fillOpacity: 0.3 }),
+      onEachFeature: (feature, layer) => {
+        layer.bindPopup(`<b>${feature.properties.local || feature.properties.NAME || 'स्थान'}</b>`);
+        layer.on({
+          click: (e) => map.fitBounds(e.target.getBounds())
+        });
+      }
+    }).addTo(map);
+
+    if (filtered.length > 0) {
+      const bounds = L.geoJSON({ type: 'FeatureCollection', features: filtered }).getBounds();
+      map.fitBounds(bounds, { padding: [20, 20] });
+    }
+  }
+
+  resetBtn.addEventListener('click', () => {
+    provinceSelect.value = '';
+    districtSelect.value = '';
+    localSelect.value = '';
+    districtSelect.disabled = true;
+    localSelect.disabled = true;
+    filterAndZoom(() => true);
+    map.setView([28.3949, 84.1240], 7);
+  });
+</script>
+</body>
+</html>
