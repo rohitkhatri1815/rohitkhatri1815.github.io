@@ -13,35 +13,59 @@
 <body>
     <div id="map"></div>
     <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nepal Boundary Map</title>
+    <title>Nepal Province & District Map</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
         #map { height: 100vh; width: 100%; }
-        #layer-control {
+        .control-panel {
             position: absolute;
             top: 10px;
             right: 10px;
             z-index: 1000;
             background: white;
-            padding: 10px;
-            border-radius: 5px;
-            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.3);
+            font-family: Arial, sans-serif;
+        }
+        .control-panel label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .control-panel select {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
         }
     </style>
 </head>
 <body>
     <div id="map"></div>
     
-    <div id="layer-control">
-        <label for="layer-select">सिमाना छान्नुहोस्:</label>
-        <select id="layer-select">
-            <option value="none">कुनै पनि होइन</option>
-            <option value="province">प्रदेश (Province)</option>
-            <option value="district">जिल्ला (District)</option>
+    <div class="control-panel">
+        <label for="province-select">प्रदेश छान्नुहोस्:</label>
+        <select id="province-select">
+            <option value="">प्रदेश छान्नुहोस्</option>
+            <option value="1">प्रदेश १ (कोशी)</option>
+            <option value="2">मधेश प्रदेश</option>
+            <option value="3">बागमती प्रदेश</option>
+            <option value="4">गण्डकी प्रदेश</option>
+            <option value="5">लुम्बिनी प्रदेश</option>
+            <option value="6">कर्णाली प्रदेश</option>
+            <option value="7">सुदूरपश्चिम प्रदेश</option>
+        </select>
+
+        <label for="district-select">जिल्ला छान्नुहोस्:</label>
+        <select id="district-select" disabled>
+            <option value="">पहिले प्रदेश छान्नुहोस्</option>
         </select>
     </div>
 
@@ -54,6 +78,25 @@
         }).addTo(map);
 
         var currentLayer = null;
+
+        // यहाँ तपाईंले आफ्नो पूर्ण जिल्लाको GeoJSON वा सम्बन्धित सर्भरबाट डेटा लिंक गर्नुपर्ने हुन्छ।
+
+        document.getElementById('province-select').addEventListener('change', function(e) {
+            var provinceId = e.target.value;
+            var districtSelect = document.getElementById('district-select');
+            
+            // यहाँ प्रदेशअनुसार जिल्लाहरूको ड्रपडाउन भर्ने Logic आउँछ।
+            // अहिले उदाहरणका लागि सिमाना लोडर मात्र देखाइएको छ।
+            
+            districtSelect.disabled = !provinceId;
+            if (provinceId) {
+                // सम्बन्धित प्रदेशको GeoJSON URL लोड गर्ने
+                var url = 'https://raw.githubusercontent.com/martinjc/UK-GeoJSON/master/json/administrative/np/prov.json';
+                loadGeoJSON(url, '#3388ff');
+            } else {
+                if (currentLayer) map.removeLayer(currentLayer);
+            }
+        });
 
         function loadGeoJSON(url, color) {
             if (currentLayer) {
@@ -69,19 +112,9 @@
                             fillOpacity: 0.1
                         }
                     }).addTo(map);
+                    map.fitBounds(currentLayer.getBounds());
                 });
         }
-
-        document.getElementById('layer-select').addEventListener('change', function(e) {
-            var value = e.target.value;
-            if (value === 'province') {
-                loadGeoJSON('https://raw.githubusercontent.com/martinjc/UK-GeoJSON/master/json/administrative/np/prov.json', '#3388ff');
-            } else if (value === 'district') {
-                loadGeoJSON('https://raw.githubusercontent.com/martinjc/UK-GeoJSON/master/json/administrative/np/dist.json', '#ff3333');
-            } else {
-                if (currentLayer) map.removeLayer(currentLayer);
-            }
-        });
     </script>
 </body>
 </html>
