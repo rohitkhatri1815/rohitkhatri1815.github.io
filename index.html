@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -44,7 +43,7 @@
     <option value="gandaki">गण्डकी प्रदेश</option>
     <option value="lumbini">लुम्बिनी प्रदेश</option>
     <option value="karnali">कर्णाली प्रदेश</option>
-    <option value="sudurpashchim">सुदूरपश्चिम प्रदेश</option>
+    <option value="sudurpashchim">सुदूरपश्चिम प्रशेद</option>
   </select>
 
   <label for="district-select">जिल्ला छान्नुहोस्:</label>
@@ -53,7 +52,7 @@
   </select>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 var map = L.map('map').setView([28.3949, 84.1240], 7);
 
@@ -67,10 +66,10 @@ var currentLayer = null;
 var provinces = {
   koshi: ['Taplejung', 'Panchthar', 'Ilam', 'Jhapa', 'Sankhuwasabha', 'Terhathum', 'Dhankuta', 'Bhojpur', 'Morang', 'Sunsari', 'Udayapur'],
   madhesh: ['Saptari', 'Siraha', 'Dhanusha', 'Mahottari', 'Sarlahi', 'Rautahat', 'Bara', 'Parsa'],
-  bagmati: ['Dolakha', 'Sindhupalchok', 'Rasuwa', 'Dhading', 'Nuwakot', 'Kathmandu', 'Lalitpur', 'Bhaktapur', 'Makwanpur', 'Chitwan', 'Kavrepalanchok', 'Sindhuli', 'Ramechap'],
-  gandaki: ['Gorkha', 'Lamjung', 'Tanahun', 'Kaski', 'Manang', 'Mustang', 'Myagdi', 'Parbat', 'Baglung', 'Kaski' (duplicate removed if needed/Myagdi],
-  lumbini: ['Nawalparasi_West', 'Nawalparasi_East', 'Rupandehi', 'Kapilvastu', 'Arghakhanchi', 'Gulmi', 'Palpa', 'Pyuthan', 'Rolpa', 'Eastern_</td>Rukum', 'Banke', 'Bardiya'],
-  karnali: ['Dolpa', 'Mugu', 'Humla', 'Jumla', 'Kalikot', 'Mugu' (deduplicated), 'Salyan', 'Surkhet', 'Dailekh', 'Jajarkot', 'Western_Rukum'],
+  bagmati: ['Dolakha', 'Sindhupalchok', 'Rasuwa', 'Dhading', 'Nuwakot', 'Kathmandu', 'Lalitpur', 'Bhaktapur', 'Makwanpur', 'Chitwan', 'Kavrepalanchok', 'Sindhuli', 'Ramechhap'],
+  gandaki: ['Gorkha', 'Lamjung', 'Tanahun', 'Kaski', 'Manang', 'Mustang', 'Myagdi', 'Parbat', 'Baglung', 'Nawalparasi_East'],
+  lumbini: ['Nawalparasi_West', 'Rupandehi', 'Kapilvastu', 'Arghakhanchi', 'Gulmi', 'Palpa', 'Pyuthan', 'Rolpa', 'Rukum_East', 'Banke', 'Bardiya'],
+  karnali: ['Dolpa', 'Mugu', 'Humla', 'Jumla', 'Kalikot', 'Salyan', 'Surkhet', 'Dailekh', 'Jajarkot', 'Rukum_West'],
   sudurpashchim: ['Bajura', 'Bajhang', 'Doti', 'Achham', 'Kailali', 'Kanchanpur', 'Dadeldhura', 'Baitadi', 'Darchula'],
 };
 
@@ -103,14 +102,21 @@ function loadDistrictGeoJSON(districtName) {
   if (currentLayer) {
     map.removeLayer(currentLayer);
   }
-  // नमुना कोड: यहाँ सम्बन्धित जिल्लाको GeoJSON फाइल फेच गर्ने वा लेयर थप्ने कोड राख्नुहोस्
-  // उदाहरणका लागि:
-  fetch('https://raw.githubusercontent.com/opentechcommunity/map-of-nepal/master/nepal.geojson')
-.then(response => response.json())
-.then(data => 
-currentLayer = L.geoJSON(data).addTo(map);      
-.catch(error => console.error(error));
-
+  fetch('https://99: 'https://raw.githubusercontent.com/opentechcommunity/map-of-nepal/master/nepal.geojson')
+    .then(function(response) {
+      return response.json();
+    })
+    .then(function(data) {
+      currentLayer = L.geoJSON(data, {
+        filter: function(feature) {
+          return feature.properties.DISTRICT === districtName;
+        }
+      }).addTo(map);
+    })
+    .catch(function(error) {
+      console.error(error);
+    });
+}
 </script>
 </body>
 </html>
