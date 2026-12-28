@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Nepal Interactive Map</title>
+    
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
   html, body, #map { height: 100%; width: 100%; margin: 0; }
@@ -18,4 +19,47 @@
     width: 100%; padding: 7px 10px; margin-bottom: 10px; border: 1px solid #cbd5e1;
     border-radius: 4px; background: #f8fafc; color: #0f172a; font-weight: bold; cursor: pointer;
   }
-  .reset-btn:hover
+  .reset-btn:hover { background: #e2e8f0; }
+</style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<div class="control-panel">
+  <label for="baseLayer">Basemap:</label>
+  <select id="baseLayer">
+    <option value="osm">OpenStreetMap</option>
+    <option value="hybrid">Hybrid Satellite</option>
+  </select>
+
+  <label for="provinceSelect">प्रदेश छनौट गर्नुहोस्:</label>
+  <select id="provinceSelect">
+    <option value="">सबै प्रदेशहरू</option>
+  </select>
+
+  <label for="districtSelect">जिल्ला छनौट गर्नुहोस्:</label>
+  <select id="districtSelect" disabled>
+    <option value="">पहिला प्रदेश छनौट गर्नुहोस्</option>
+  </select>
+
+  <label for="localSelect">स्थानीय तह छनौट गर्नुहोस्:</label>
+  <select id="localSelect" disabled>
+    <option value="">पहिला जिल्ला छनौट गर्नुहोस्</option>
+  </select>
+
+  <button id="resetBtn" class="reset-btn">दृश्य रिसेट गर्नुहोस्</button>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // 1. Initialize the map
+  const map = L.map('map').setView([28.3949, 84.1240], 7);
+
+  // 2. Base layers
+  const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18,
+    attribution: '© OpenStreetMap contributors'
+  }).addTo(map);
+
+—
