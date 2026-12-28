@@ -108,12 +108,7 @@ function loadDistrictGeoJSON(districtName) {
   fetch('https://raw.githubusercontent.com/opentechcommunity/map-of-nepal/master/nepal.geojson')
 .then(response => response.json())
 .then(data => 
-      currentLayer = L.geoJSON(data, {
-      filter: function(feature) {
-        return feature.properties.DISTRICT === districtName;
-      }
-    }).addTo(map);
-
+currentLayer = L.geoJSON(data).addTo(map);      
 .catch(error => console.error(error));
 
 </script>
