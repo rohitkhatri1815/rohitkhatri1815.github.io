@@ -12,6 +12,45 @@
     '7': 'सुदूरपश्चिम प्रदेश'
   };
 
+  // Fallback mapping if GeoJSON lacks province property
+  const DISTRICT_TO_PROVINCE = {
+    'TAPLEJUNG': 'कोशी प्रदेश', 'PANCHTHAR': 'कोशी प्रदेश', 'ILAM': 'कोशी प्रदेश',
+    'JHAPA': 'कोशी प्रदेश', 'MORANG': 'कोशी प्रदेश', 'SUNSARI': 'कोशी प्रदेश',
+    'DHANKUTA': 'कोशी प्रदेश', 'TERHATHUM': 'कोशी प्रदेश', 'SANKHUWASABHA': 'कोशी प्रदेश',
+    'BHOJPUR': 'कोशी प्रदेश', 'SOLUKHUMBU': 'कोशी प्रदेश', 'OKHALDHUNGA': 'कोशी प्रदेश',
+    'KHOTANG': 'कोशी प्रदेश', 'UDAYAPUR': 'कोशी प्रदेश',
+
+    'SAPTARI': 'मधेश प्रदेश', 'SIRAHA': 'मधेश प्रदेश', 'DHANUSHA': 'मधेश प्रदेश',
+    'MAHOTTARI': 'मधेश प्रदेश', 'SARLAHI': 'मधेश प्रदेश', 'RAUTAHAT': 'मधेश प्रदेश',
+    'BARA': 'मधेश प्रदेश', 'PARSA': 'मधेश प्रदेश',
+
+    'DOLAKHA': 'बागमती प्रदेश', 'RAMECHHAP': 'बागमती प्रदेश', 'SINDHULI': 'बागमती प्रदेश',
+    'KAVREPALANCHOK': 'बागमती प्रदेश', 'SINDHUPALCHOK': 'बागमती प्रदेश', 'RASUWA': 'बागमती प्रदेश',
+    'NUWAKOT': 'बागमती प्रदेश', 'DHADING': 'बागमती प्रदेश', 'CHITWAN': 'बागमती प्रदेश',
+    'MAKAWANPUR': 'बागमती प्रदेश', 'BHAKTAPUR': 'बागमती प्रदेश', 'LALITPUR': 'बागमती प्रदेश',
+    'KATHMANDU': 'बागमती प्रदेश',
+
+    'GORKHA': 'गण्डकी प्रदेश', 'LAMJUNG': 'गण्डकी प्रदेश', 'TANAHU': 'गण्डकी प्रदेश',
+    'SYANGJA': 'गण्डकी प्रदेश', 'KASKI': 'गण्डकी प्रदेश', 'MANANG': 'गण्डकी प्रदेश',
+    'MUSTANG': 'गण्डकी प्रदेश', 'MYAGDI': 'गण्डकी प्रदेश', 'PARBAT': 'गण्डकी प्रदेश',
+    'BAGLUNG': 'गण्डकी प्रदेश', 'NAWALPARASI EAST': 'गण्डकी प्रदेश', 'NAWALPUR': 'गण्डकी प्रदेश',
+
+    'NAWALPARASI WEST': 'लुम्बिनी प्रदेश', 'PARASI': 'लुम्बिनी प्रदेश',
+    'RUPANDEHI': 'लुम्बिनी प्रदेश', 'KAPILBASTU': 'लुम्बिनी प्रदेश', 'PALPA': 'लुम्बिनी प्रदेश',
+    'ARGHAKHANCHI': 'लुम्बिनी प्रदेश', 'GULMI': 'लुम्बिनी प्रदेश', 'PYUTHAN': 'लुम्बिनी प्रदेश',
+    'ROLPA': 'लुम्बिनी प्रदेश', 'EASTERN RUKUM': 'लुम्बिनी प्रदेश', 'RUKUM EAST': 'लुम्बिनी प्रदेश',
+    'DANG': 'लुम्बिनी प्रदेश', 'BANKE': 'लुम्बिनी प्रदेश', 'BARDIYA': 'लुम्बिनी प्रदेश',
+
+    'WESTERN RUKUM': 'कर्णाली प्रदेश', 'RUKUM WEST': 'कर्णाली प्रदेश', 'SALYAN': 'कर्णाली प्रदेश',
+    'DOLPA': 'कर्णाली प्रदेश', 'MUGU': 'कर्णाली प्रदेश', 'HUMLA': 'कर्णाली प्रदेश',
+    'JUMLA': 'कर्णाली प्रदेश', 'KALIKOT': 'कर्णाली प्रदेश', 'DAILEKH': 'कर्णाली प्रदेश',
+    'JAJARKOT': 'कर्णाली प्रदेश',
+
+    'BAJURA': 'सुदूरपश्चिम प्रदेश', 'BAJHANG': 'सुदूरपश्चिम प्रदेश', 'ACHHAM': 'सुदूरपश्चिम प्रदेश',
+    'DOTI': 'सुदूरपश्चिम प्रदेश', 'KAILALI': 'सुदूरपश्चिम प्रदेश', 'KANCHANPUR': 'सुदूरपश्चिम प्रदेश',
+    'DADELDHURA': 'सुदूरपश्चिम प्रदेश', 'BAITADI': 'सुदूरपश्चिम प्रदेश', 'DARCHULA': 'सुदूरपश्चिम प्रदेश'
+  };
+
   const map = L.map('map').setView(DEFAULT_CENTER, DEFAULT_ZOOM);
 
   const tileLayers = {
@@ -50,9 +89,11 @@
   const pickProp = (props, keys, fallback = '') => {
     if (!props) return fallback;
     for (const k of keys) {
-      const val = props[k];
-      if (val !== undefined && val !== null && String(val).trim() !== '') {
-        return String(val).trim();
+      if (Object.prototype.hasOwnProperty.call(props, k)) {
+        const val = props[k];
+        if (val !== undefined && val !== null && String(val).trim() !== '') {
+          return String(val).trim();
+        }
       }
     }
     return fallback;
@@ -60,15 +101,35 @@
 
   const normalizeProvince = (raw) => {
     if (!raw) return '';
-    const key = raw.replace(/^province\s*/i, '').trim();
-    return PROVINCE_NAMES[key] || raw;
+    const cleaned = String(raw).trim();
+    const numMatch = cleaned.match(/(\d)/);
+    if (numMatch && PROVINCE_NAMES[numMatch[1]]) {
+      return PROVINCE_NAMES[numMatch[1]];
+    }
+    return cleaned;
   };
 
-  const getProvince = (f) => normalizeProvince(
-    pickProp(f.properties, ['province', 'PROVINCE', 'PR_NAME', 'Province', 'STATE', 'state', 'PR'])
+  const getDistrict = (f) => pickProp(
+    f.properties,
+    ['DISTRICT', 'district', 'DIST_NAME', 'District', 'DIST', 'dist_name']
   );
-  const getDistrict = (f) => pickProp(f.properties, ['district', 'DISTRICT', 'DIST_NAME', 'District']);
-  const getLocal = (f) => pickProp(f.properties, ['local', 'NAME', 'GAPAS_NAPA', 'LOCAL_NAME', 'Name'], 'स्थान');
+
+  const getProvince = (f) => {
+    const raw = pickProp(
+      f.properties,
+      ['PROVINCE', 'province', 'PR_NAME', 'Province', 'STATE', 'state', 'PR', 'PROVINCE_N', 'pr_name']
+    );
+    if (raw) return normalizeProvince(raw);
+
+    const distKey = getDistrict(f).toUpperCase().replace(/\s+/g, ' ').trim();
+    return DISTRICT_TO_PROVINCE[distKey] || '';
+  };
+
+  const getLocal = (f) => pickProp(
+    f.properties,
+    ['NAME', 'local', 'GAPAS_NAPA', 'LOCAL_NAME', 'Name', 'PALIKA', 'VDC_NAME'],
+    'स्थान'
+  );
 
   fetch(geojsonUrl)
     .then(response => {
@@ -78,13 +139,12 @@
     .then(data => {
       allFeatures = Array.isArray(data.features) ? data.features : [];
       if (allFeatures[0]?.properties) {
-        console.log('Sample GeoJSON properties:', Object.keys(allFeatures[0].properties), allFeatures[0].properties);
+        console.log('GeoJSON keys:', Object.keys(allFeatures[0].properties));
+        console.log('First feature properties:', allFeatures[0].properties);
       }
       populateProvinces();
       renderGeoJson(allFeatures, false, false);
-      statusEl.textContent = provinceSelect.options.length > 1
-        ? `${allFeatures.length} स्थानीय तह लोड भयो।`
-        : 'चेतावनी: GeoJSON मा प्रदेश (province) भेटिएन। Console हेर्नुहोस्।';
+      statusEl.textContent = `${allFeatures.length} स्थानीय तह, ${Math.max(0, provinceSelect.options.length - 1)} प्रदेश लोड भयो।`;
     })
     .catch(err => {
       console.error(err);
@@ -93,10 +153,7 @@
 
   function populateProvinces() {
     provinceSelect.innerHTML = '<option value="">सबै प्रदेशहरू</option>';
-    const provinces = [...new Set(allFeatures.map(getProvince))]
-      .filter(Boolean)
-      .sort((a, b) => a.localeCompare(b, 'ne'));
-
+    const provinces = [...new Set(allFeatures.map(getProvince))].filter(Boolean).sort();
     provinces.forEach(p => {
       const opt = document.createElement('option');
       opt.value = p;
@@ -130,11 +187,6 @@
       }
     }).addTo(map);
 
-    const activeProv = provinceSelect.value;
-    statusEl.textContent = activeProv
-      ? `${activeProv}: ${features.length} क्षेत्र`
-      : `${features.length} क्षेत्र देखाइएको छ।`;
-
     if (shouldFitBounds && features.length > 0) {
       const bounds = geojsonLayer.getBounds();
       if (bounds && bounds.isValid()) map.fitBounds(bounds, { padding: [20, 20] });
@@ -157,9 +209,7 @@
     }
 
     const provFeatures = allFeatures.filter(f => getProvince(f) === prov);
-    const districts = [...new Set(provFeatures.map(getDistrict))]
-      .filter(Boolean)
-      .sort((a, b) => a.localeCompare(b, 'ne'));
+    const districts = [...new Set(provFeatures.map(getDistrict))].filter(Boolean).sort();
 
     districts.forEach(d => {
       const opt = document.createElement('option');
@@ -169,6 +219,7 @@
     });
 
     renderGeoJson(provFeatures, true, true);
+    statusEl.textContent = `${prov}: ${provFeatures.length} क्षेत्र`;
   });
 
   districtSelect.addEventListener('change', () => {
@@ -186,9 +237,7 @@
     }
 
     const distFeatures = provFeatures.filter(f => getDistrict(f) === dist);
-    const locals = [...new Set(distFeatures.map(getLocal))]
-      .filter(Boolean)
-      .sort((a, b) => a.localeCompare(b, 'ne'));
+    const locals = [...new Set(distFeatures.map(getLocal))].filter(Boolean).sort();
 
     locals.forEach(l => {
       const opt = document.createElement('option');
@@ -198,6 +247,7 @@
     });
 
     renderGeoJson(distFeatures, true, true);
+    statusEl.textContent = `${dist}: ${distFeatures.length} क्षेत्र`;
   });
 
   localSelect.addEventListener('change', () => {
@@ -221,5 +271,6 @@
     localSelect.disabled = true;
     renderGeoJson(allFeatures, false, false);
     map.setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+    statusEl.textContent = `${allFeatures.length} स्थानीय तह लोड भयो।`;
   });
 </script>
