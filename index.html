@@ -1,2 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nepal Interactive Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  html, body, #map { height: 100%; width: 100%; margin: 0; font-family: Arial, sans-serif; }
+  .control-panel {
+    position: absolute; top: 10px; right: 10px; z-index: 1000;
+    background: white; padding: 15px; border-radius: 8px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.3); width: 280px; max-width: calc(100vw - 20px);
+    box-sizing: border-box;
+  }
+  .control-panel label { display: block; margin-bottom: 5px; font-weight: bold; }
+  .control-panel select, .control-panel input[type="file"] {
+    width: 100%; padding: 7px; margin-bottom: 12px; border: 1px solid #ccc;
+    border-radius: 4px; box-sizing: border-box;
+  }
+  .btn {
+    width: 100%; padding: 7px 10px; margin-bottom: 8px; border: 1px solid #cbd5e1;
+    border-radius: 4px; background: #f8fafc; color: #0f172a; font-weight: bold; cursor: pointer;
+  }
+  .btn:hover { background: #e2e8f0; }
+  .status { font-size: 12px; color: #475569; min-height: 16px; word-break: break-word; }
+</style>
+</head>
+<body>
 
-https://github.com/younginnovations/nepal-locallevel-map
+<div id="map"></div>
+
+<div class="control-panel">
+  <label for="geojsonFile">GeoJSON फाइल छान्नुहोस्:</label>
+  <input type="file" id="geojsonFile" accept=".json,.geojson,application/json">
+
+  <button id="reloadUrlBtn" class="btn">अनलाइन GeoJSON लोड गर्नुहोस्</button>
+
+  <label for="baseLayer">Basemap:</label>
+  <select id="baseLayer">
+    <option value="osm">OpenStreetMap</option>
+    <option value="hybrid">Hybrid Satellite</option>
+  </select>
+
+  <label for="provinceSelect">प्रदेश छनौट गर्नुहोस्:</label>
+  <select id="provinceSelect">
+    <option value="">सबै प्रदेशहरू</option>
+  </select>
+
+  <label for="districtSelect">जिल्ला छनौट गर्नुहोस्:</label>
+  <select id="districtSelect" disabled>
+    <option value="">पहिला प्रदेश छनौट गर्नुहोस्</option>
+  </select>
+
+  <label for="localSelect">स्थानीय तह छनौट गर्नुहोस्:</label>
+  <select id="localSelect" disabled>
+    <option value="">पहिला जिल्ला छनौट गर्नुहोस्</option>
+  </select>
+
+  <button id="resetBtn" class="btn">दृश्य रिसेट गर्नुहोस्</button>
+  <div id="status" class="status">GeoJSON फाइल छान्नुहोस् वा अनलाइन लोड गर्नुहोस्...</div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const DEFAULT_CENTER = [28.3949, 84.1240];
+  const DEFAULT_ZOOM = 7;
+  const GEOJSON_URL = 'https://raw.githubusercontent.com/OpenDataNepal/geojson/master/local_level.json';
+
+  const PROVINCE_NAMES = {
+    '1': 'कोशी प्रदेश',
+    '2': 'मधेश प्रदेश',
+    '3': 'बागमती प्रदेश',
+    '4': 'गण्डकी प्रदेश',
+    '5': 'लुम्बिनी प्रदेश',
+    '6': 'कर्णाली प्रदेश',
+    '7': 'सुदूरपश्चिम प्रदेश'
+  };
+
+  const DISTRICT_TO_PROVINCE = {
+    'TAPLEJUNG': 'कोशी प्रदेश', 'PANCHTHAR': 'कोशी प्रदेश', 'ILAM': 'कोशी प्रदेश',
+    'JHAPA': 'कोशी प्रदेश', 'MORANG': 'कोशी प्रदेश', 'SUNSARI': 'कोशी प्रदेश',
+    'DHANKUTA': 'कोशी प्रदेश', 'TERHATHUM': 'कोशी प्रदेश', 'SANKHUWASABHA': 'कोशी प्रदेश',
+    'BHOJPUR': 'कोशी प्रदेश', 'SOLUKHUMBU': 'कोशी प्रदेश', 'OKHALDHUNGA': 'कोशी प्रदेश',
+    'KHOTANG': 'कोशी प्रदेश', 'UDAYAPUR': 'कोशी प्रदेश',
+
+    'SAPTARI': 'मधेश प्रदेश', 'SIRAHA': 'मधेश प्रदेश', 'DHANUSHA': 'मधेश प्रदेश',
+    'MAHOTTARI': 'मधेश प्रदेश', 'SARLAHI': 'मधेश प्रदेश', 'RAUTAHAT': 'मधेश प्रदेश',
+    'BARA': 'मधेश प्रदेश', 'PARSA': 'मधेश प्रदेश',
+
+    'DOLAKHA': 'बागमती प्रदेश', 'RAMECHHAP': 'बागमती प्रदेश', 'SINDHULI': 'बागमती प्रदेश',
+    'KAVREPALANCHOK': 'बागमती प्रदेश', 'SINDHUPALCHOK': 'बागमती प्रदेश', 'RASUWA': 'बागमती प्रदेश',
+    'NUWAKOT': 'बागमती प्रदेश', 'DHADING': 'बागमती प्रदेश', 'CHITWAN': 'बागमती प्रदेश',
+    'MAKAWANPUR': 'बागमती प्रदेश', 'BHAKTAPUR': 'बागमती प्रदेश', 'LALITPUR': 'बागमती प्रदेश',
+    'KATHMANDU': 'बागमती प्रदेश',
+
+    'GORKHA': 'गण्डकी प्रदेश', 'LAMJUNG': 'गण्डकी प्रदेश', 'TANAHU': 'गण्डकी प्रदेश',
+    'SYANGJA': 'गण्डकी प्रदेश', 'KASKI': 'गण्डकी प्रदेश', 'MANANG': 'गण्डकी प्रदेश',
+    'MUSTANG': 'गण्डकी प्रदेश', 'MYAGDI': 'गण्डकी प्रदेश', 'PARBAT': 'गण्डकी प्रदेश',
+    'BAGLUNG': 'गण्डकी प्रदेश', 'NAWALPARASI EAST': 'गण्डकी प्रदेश', 'NAWALPUR': 'गण्डकी प्रदेश',
+
+    'NAWALPARASI WEST': 'लुम्बिनी प्रदेश', 'PARASI': 'लुम्बिनी प्रदेश',
+    'RUPANDEHI': 'लुम्बिनी प्रदेश', 'KAPILBASTU': 'लुम्बिनी प्रदेश', 'PALPA': 'लुम्बिनी प्रदेश',
+    'ARGHAKHANCHI': 'लुम्बिनी प्रदेश', 'GULMI': 'लुम्बिनी प्रदेश', 'PYUTHAN': 'लुम्बिनी प्रदेश',
+    'ROLPA': 'लुम्बिनी प्रदेश', 'EASTERN RUKUM': 'लुम्बिनी प्रदेश', 'RUKUM EAST': 'लुम्बिनी प्रदेश',
+    'DANG': 'लुम्बिनी प्रदेश', 'BANKE': 'लुम्बिनी प्रदेश', 'BARDIYA': 'लुम्बिनी प्रदेश',
+
+    'WESTERN RUKUM': 'कर्णाली प्रदेश', 'RUKUM WEST': 'कर्णाली प्रदेश', 'SALYAN': 'कर्णाली प्रदेश',
+    'DOLPA': 'कर्णाली प्रदेश', 'MUGU': 'कर्णाली प्रदेश', 'HUMLA': 'कर्णाली प्रदेश',
+    'JUMLA': 'कर्णाली प्रदेश', 'KALIKOT': 'कर्णाली प्रदेश', 'DAILEKH': 'कर्णाली प्रदेश',
+    'JAJARKOT': 'कर्णाली प्रदेश',
+
+    'BAJURA': 'सुदूरपश्चिम प्रदेश', 'BAJHANG': 'सुदूरपश्चिम प्रदेश', 'ACHHAM': 'सुदूरपश्चिम प्रदेश',
+    'DOTI': 'सुदूरपश्चिम प्रदेश', 'KAILALI': 'सुदूरपश्चिम प्रदेश', 'KANCHANPUR': 'सुदूरपश्चिम प्रदेश',
+    'DADELDHURA': 'सुदूरपश्चिम प्रदेश', 'BAITADI': 'सुदूरपश्चिम प्रदेश', 'DARCHULA': 'सुदूरपश्चिम प्रदेश'
+  };
+
+  const map = L.map('map').setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+
+  const tileLayers = {
+    osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap'
+    }),
+    hybrid: L.layerGroup([
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: 'Tiles © Esri'
+      }),
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: 'Labels © Esri'
+      })
+    ])
+  };
+  tileLayers.osm.addTo(map);
+
+  document.getElementById('baseLayer').addEventListener('change', (e) => {
+    Object.values(tileLayers).forEach(layer => map.removeLayer(layer));
+    tileLayers[e.target.value].addTo(map);
+  });
+
+  let geojsonLayer = null;
+  let allFeatures = [];
+
+  const fileInput = document.getElementById('geojsonFile');
+  const reloadUrlBtn = document.getElementById('reloadUrlBtn');
+  const provinceSelect = document.getElementById('provinceSelect');
+  const districtSelect = document.getElementById('districtSelect');
+  const localSelect = document.getElementById('localSelect');
+  const resetBtn = document.getElementById('resetBtn');
+  const statusEl = document.getElementById('status');
+
+  const pickProp = (props, keys, fallback = '') => {
+    if (!props) return fallback;
+    for (const k of keys) {
+      if (Object.prototype.hasOwnProperty.call(props, k)) {
+        const val = props[k];
+        if (val !== undefined && val !== null && String(val).trim() !== '') {
+          return String(val).trim();
+        }
+      }
+    }
+    return fallback;
+  };
+
+  const normalizeProvince = (raw) => {
+    if (!raw) return '';
+    const cleaned = String(raw).trim();
+    const numMatch = cleaned.match(/(\d)/);
+    if (numMatch && PROVINCE_NAMES[numMatch[1]]) {
+      return PROVINCE_NAMES[numMatch[1]];
+    }
+    return cleaned;
+  };
+
+  const getDistrict = (f) => pickProp(
+    f.properties,
+    ['DISTRICT', 'district', 'DIST_NAME', 'District', 'DIST', 'dist_name']
+  );
+
+  const getProvince = (f) => {
+    const raw = pickProp(
+      f.properties,
+      ['PROVINCE', 'province', 'PR_NAME', 'Province', 'STATE', 'state', 'PR', 'PROVINCE_N', 'pr_name']
+    );
+    if (raw) return normalizeProvince(raw);
+
+    const distKey = getDistrict(f).toUpperCase().replace(/\s+/g, ' ').trim();
+    return DISTRICT_TO_PROVINCE[distKey] || '';
+  };
+
+  const getLocal = (f) => pickProp(
+    f.properties,
+    ['NAME', 'local', 'GAPAS_NAPA', 'LOCAL_NAME', 'Name', 'PALIKA', 'VDC_NAME'],
+    'स्थान'
+  );
+
+  function loadGeoJsonData(data) {
+    allFeatures = Array.isArray(data.features) ? data.features : [];
+    populateProvinces();
+    renderGeoJson(allFeatures, false, true);
+    const sampleProps = allFeatures[0]?.properties || {};
+    const sampleSummary = Object.entries(sampleProps).slice(0, 6).map(([k, v]) => `${k}:${v}`).join(', ');
+    statusEl.textContent = `${allFeatures.length} लोड | ${sampleSummary || 'none'}`;
+  }
+
+  function fetchOnlineGeoJson() {
+    statusEl.textContent = 'अनलाइन GeoJSON लोड हुँदैछ...';
+    fetch(GEOJSON_URL)
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(loadGeoJsonData)
+      .catch(err => {
+        statusEl.textContent = `लोड असफल: ${err.message} (फाइल छान्नुहोस्)`;
+      });
+  }
+
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    statusEl.textContent = 'फाइल पढिँदैछ...';
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        loadGeoJsonData(JSON.parse(reader.result));
+      } catch (err) {
+        statusEl.textContent = `JSON त्रुटि: ${err.message}`;
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  reloadUrlBtn.addEventListener('click', fetchOnlineGeoJson);
+
+  function populateProvinces() {
+    provinceSelect.innerHTML = '<option value="">सबै प्रदेशहरू</option>';
+    const provinces = [...new Set(allFeatures.map(getProvince))].filter(Boolean).sort();
+    provinces.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p;
+      opt.textContent = p;
+      provinceSelect.appendChild(opt);
+    });
+  }
+
+  function renderGeoJson(features, isFiltered = false, shouldFitBounds = true) {
+    if (geojsonLayer) map.removeLayer(geojsonLayer);
+
+    const baseStyle = isFiltered
+      ? { color: '#d9534f', weight: 2.2, fillOpacity: 0.25 }
+      : { color: '#0077be', weight: 1.4, fillOpacity: 0.08 };
+
+    geojsonLayer = L.geoJSON({ type: 'FeatureCollection', features }, {
+      style: () => baseStyle,
+      onEachFeature: (feature, layer) => {
+        const name = getLocal(feature);
+        const dist = getDistrict(feature);
+        const prov = getProvince(feature);
+        layer.bindPopup(`<b>${name}</b><br>${dist}${prov ? `, ${prov}` : ''}`);
+        layer.on({
+          mouseover: (e) => e.target.setStyle({ fillOpacity: 0.48, color: '#ff7800', weight: 2.5 }),
+          mouseout: (e) => e.target.setStyle(baseStyle),
+          click: (e) => {
+            const bounds = e.target.getBounds?.();
+            if (bounds && bounds.isValid()) map.fitBounds(bounds, { padding: [20, 20] });
+          }
+        });
+      }
+    }).addTo(map);
+
+    if (shouldFitBounds && features.length > 0) {
+      const bounds = geojsonLayer.getBounds();
+      if (bounds && bounds.isValid()) map.fitBounds(bounds, { padding: [20, 20] });
+    }
+  }
+
+  provinceSelect.addEventListener('change', () => {
+    const prov = provinceSelect.value;
+    districtSelect.innerHTML = prov
+      ? '<option value="">सबै जिल्लाहरू</option>'
+      : '<option value="">पहिला प्रदेश छनौट गर्नुहोस्</option>';
+    localSelect.innerHTML = '<option value="">पहिला जिल्ला छनौट गर्नुहोस्</option>';
+    districtSelect.disabled = !prov;
+    localSelect.disabled = true;
+
+    if (!prov) {
+      renderGeoJson(allFeatures, false, false);
+      map.setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+      return;
+    }
+
+    const provFeatures = allFeatures.filter(f => getProvince(f) === prov);
+    const districts = [...new Set(provFeatures.map(getDistrict))].filter(Boolean).sort();
+
+    districts.forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d;
+      opt.textContent = d;
+      districtSelect.appendChild(opt);
+    });
+
+    renderGeoJson(provFeatures, true, true);
+    statusEl.textContent = `${prov}: ${provFeatures.length} क्षेत्र`;
+  });
+
+  districtSelect.addEventListener('change', () => {
+    const prov = provinceSelect.value;
+    const dist = districtSelect.value;
+    localSelect.innerHTML = dist
+      ? '<option value="">सबै स्थानीय तहहरू</option>'
+      : '<option value="">पहिला जिल्ला छनौट गर्नुहोस्</option>';
+    localSelect.disabled = !dist;
+
+    const provFeatures = allFeatures.filter(f => getProvince(f) === prov);
+    if (!dist) {
+      renderGeoJson(provFeatures, Boolean(prov), Boolean(prov));
+      return;
+    }
+
+    const distFeatures = provFeatures.filter(f => getDistrict(f) === dist);
+    const locals = [...new Set(distFeatures.map(getLocal))].filter(Boolean).sort();
+
+    locals.forEach(l => {
+      const opt = document.createElement('option');
+      opt.value = l;
+      opt.textContent = l;
+      localSelect.appendChild(opt);
+    });
+
+    renderGeoJson(distFeatures, true, true);
+    statusEl.textContent = `${dist}: ${distFeatures.length} क्षेत्र`;
+  });
+
+  localSelect.addEventListener('change', () => {
+    const prov = provinceSelect.value;
+    const dist = districtSelect.value;
+    const localName = localSelect.value;
+    const distFeatures = allFeatures.filter(f => getProvince(f) === prov && getDistrict(f) === dist);
+
+    if (!localName) {
+      renderGeoJson(distFeatures, true, true);
+      return;
+    }
+    renderGeoJson(distFeatures.filter(f => getLocal(f) === localName), true, true);
+  });
+
+  resetBtn.addEventListener('click', () => {
+    provinceSelect.value = '';
+    districtSelect.innerHTML = '<option value="">पहिला प्रदेश छनौट गर्नुहोस्</option>';
+    localSelect.innerHTML = '<option value="">पहिला जिल्ला छनौट गर्नुहोस्</option>';
+    districtSelect.disabled = true;
+    localSelect.disabled = true;
+    renderGeoJson(allFeatures, false, false);
+    map.setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+    statusEl.textContent = `${allFeatures.length} स्थानीय तह लोड भयो।`;
+  });
+
+  fetchOnlineGeoJson();
+</script>
+</body>
+</html>
