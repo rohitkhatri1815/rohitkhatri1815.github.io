@@ -67,6 +67,10 @@
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 19,
         attribution: 'Tiles © Esri'
+      }),
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: 'Labels © Esri'
       })
     ])
   };
@@ -88,9 +92,18 @@
   const resetBtn = document.getElementById('resetBtn');
   const statusEl = document.getElementById('status');
 
-  const getProvince = (f) => f.properties?.province || f.properties?.PROVINCE || '';
-  const getDistrict = (f) => f.properties?.district || f.properties?.DISTRICT || '';
-  const getLocal = (f) => f.properties?.local || f.properties?.NAME || 'स्थान';
+  const pickProp = (props, keys, fallback = '') => {
+    if (!props) return fallback;
+    for (const k of keys) {
+      const val = props[k];
+      if (typeof val === 'string' && val.trim()) return val.trim();
+    }
+    return fallback;
+  };
+
+  const getProvince = (f) => pickProp(f.properties, ['province', 'PROVINCE', 'PR_NAME', 'Province']);
+  const getDistrict = (f) => pickProp(f.properties, ['district', 'DISTRICT', 'DIST_NAME', 'District']);
+  const getLocal = (f) => pickProp(f.properties, ['local', 'NAME', 'GAPAS_NAPA', 'LOCAL_NAME', 'Name'], 'स्थान');
 
   fetch(geojsonUrl)
     .then(response => {
@@ -98,7 +111,7 @@
       return response.json();
     })
     .then(data => {
-      allFeatures = data.features || [];
+      allFeatures = Array.isArray(data.features) ? data.features : [];
       populateProvinces();
       renderGeoJson(allFeatures, false, false);
       statusEl.textContent = `${allFeatures.length} स्थानीय तह लोड भयो।`;
@@ -109,7 +122,7 @@
     });
 
   function populateProvinces() {
-    const provinces = [...new Set(allFeatures.map(getProvince))].filter(Boolean).sort();
+    const provinces = [...new Set(allFeatures.map(getProvince))].filter(Boolean).sort((a, b) => a.localeCompare(b));
     provinces.forEach(p => {
       const opt = document.createElement('option');
       opt.value = p;
@@ -135,12 +148,17 @@
         const prov = getProvince(feature);
         layer.bindPopup(`<b>${name}</b><br>${dist}${prov ? `, ${prov}` : ''}`);
         layer.on({
-          mouseover: (e) => e.target.setStyle({ fillOpacity: 0.5, color: '#ff7800' }),
-          mouseout: (e) => geojsonLayer.resetStyle(e.target),
-          click: (e) => map.fitBounds(e.target.getBounds())
+          mouseover: (e) => e.target.setStyle({ fillOpacity: 0.5, color: '#ff7800', weight: 2.5 }),
+          mouseout: (e) => e.target.setStyle(baseStyle),
+          click: (e) => {
+            const bounds = e.target.getBounds();
+            if (bounds.isValid()) map.fitBounds(bounds, { padding: [20, 20] });
+          }
         });
       }
     }).addTo(map);
+
+    statusEl.textContent = `${features.length} क्षेत्र देखाइएको छ।`;
 
     if (shouldFitBounds && features.length > 0) {
       const bounds = geojsonLayer.getBounds();
@@ -165,9 +183,8 @@
       return;
     }
 
-    const districts = [...new Set(
-      allFeatures.filter(f => getProvince(f) === prov).map(getDistrict)
-    )].filter(Boolean).sort();
+    const provFeatures = allFeatures.filter(f => getProvince(f) === prov);
+    const districts = [...new Set(provFeatures.map(getDistrict))].filter(Boolean).sort((a, b) => a.localeCompare(b));
 
     districts.forEach(d => {
       const opt = document.createElement('option');
@@ -176,7 +193,7 @@
       districtSelect.appendChild(opt);
     });
 
-    renderGeoJson(allFeatures.filter(f => getProvince(f) === prov), true, true);
+    renderGeoJson(provFeatures, true, true);
   });
 
   districtSelect.addEventListener('change', () => {
@@ -187,15 +204,15 @@
       : '<option value="">पहिला जिल्ला छनौट गर्नुहोस्</option>';
     localSelect.disabled = !dist;
 
+    const provFeatures = allFeatures.filter(f => getProvince(f) === prov);
+
     if (!dist) {
-      const filtered = allFeatures.filter(f => getProvince(f) === prov);
-      renderGeoJson(filtered, Boolean(prov), Boolean(prov));
+      renderGeoJson(provFeatures, Boolean(prov), Boolean(prov));
       return;
     }
 
-    const locals = [...new Set(
-      allFeatures.filter(f => getDistrict(f) === dist).map(getLocal)
-    )].filter(Boolean).sort();
+    const distFeatures = provFeatures.filter(f => getDistrict(f) === dist);
+    const locals = [...new Set(distFeatures.map(getLocal))].filter(Boolean).sort((a, b) => a.localeCompare(b));
 
     locals.forEach(l => {
       const opt = document.createElement('option');
@@ -204,20 +221,23 @@
       localSelect.appendChild(opt);
     });
 
-    renderGeoJson(allFeatures.filter(f => getDistrict(f) === dist), true, true);
+    renderGeoJson(distFeatures, true, true);
   });
 
   localSelect.addEventListener('change', () => {
+    const prov = provinceSelect.value;
     const dist = districtSelect.value;
     const localName = localSelect.value;
 
+    const distFeatures = allFeatures.filter(f => getProvince(f) === prov && getDistrict(f) === dist);
+
     if (!localName) {
-      renderGeoJson(allFeatures.filter(f => getDistrict(f) === dist), true, true);
+      renderGeoJson(distFeatures, true, true);
       return;
     }
 
     renderGeoJson(
-      allFeatures.filter(f => getDistrict(f) === dist && getLocal(f) === localName),
+      distFeatures.filter(f => getLocal(f) === localName),
       true,
       true
     );
