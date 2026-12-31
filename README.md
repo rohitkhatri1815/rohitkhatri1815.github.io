@@ -1,122 +1,132 @@
-
-
-````markdown
 <div align="center">
 
-<img src="./IMG-20261231-WA0008.webp" width="160" alt="Developer Profile Photo" />
+<img src="./IMG-20261231-WA0008.webp" width="150" alt="Rohit Khatri">
 
-# AAROGYA JUNG KHATRII
+# ROHIT KHATRI
 
-### FULL STACK DEVELOPER | CREATIVE TECHNOLOGIST
+### Full Stack Developer | Nepal 🇳🇵
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=18&duration=3000&pause=1000&color=00FF88&center=true&vCenter=true&width=600&lines=Building+Digital+Experiences.;Writing+Clean+%26+Scalable+Code.;Turning+Ideas+Into+Reality.;Always+Learning.+Always+Building." />
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=18&duration=3000&pause=1000&color=39FF14&center=true&vCenter=true&width=500&lines=%3E+Welcome+to+my+GitHub;%3E+Building+the+Digital+World;%3E+Code.+Create.+Innovate." alt="Typing animation">
 
-<p>
-  <img src="https://komarev.com/ghpvc/?username=rohitkhatri1815&style=for-the-badge&color=00cc88" />
-  <img src="https://img.shields.io/github/followers/rohitkhatri1815?style=for-the-badge&color=00cc88&label=FOLLOWERS" />
-  <img src="https://img.shields.io/github/stars/rohitkhatri1815?style=for-the-badge&color=00cc88&label=STARS" />
-</p>
-
-**Nepal 🇳🇵 · Developer · Problem Solver · Content Creator**
+<img src="https://komarev.com/ghpvc/?username=rohitkhatri1815&color=39ff14&style=flat-square&label=PROFILE+VIEWS">
 
 </div>
 
 ---
 
-## `01 — Professional Profile`
+## `01. ABOUT ME`
 
 ```bash
-┌──[developer@rohit]─[~]
-└─$ cat about.txt
+root@rohit:~$ whoami
 
-Name       : Aarogya Jung Khatrii
-Location   : Nepal
-Profession : Frontend Developer
-Focus      : Full-Stack Development
-Interests  : Technology, Design, Content Creation
-Mindset    : Build | Learn | Improve
-Status     : Available for collaboration
+Name       : Rohit Khatri
+Country    : Nepal
+Profession : Full Stack Developer
+Focus      : Web Development
+Interest   : Technology & Content Creation
+Status     : Learning and Building
 ```
 
-I enjoy developing responsive, user-friendly digital experiences and exploring modern web technologies.
-
-- Building personal and professional web projects.
-- Exploring frontend and full-stack development.
-- Learning new tools and development practices.
-- Interested in creative technology and content creation.
-
-**Portfolio:** https://www.khatrirohit.com.np
+- 💻 Passionate about web development.
+- 🚀 Building modern digital experiences.
+- 🌱 Learning new technologies.
+- 🤝 Open to collaboration.
+- 🌐 Website: [khatrirohit.com.np](https://www.khatrirohit.com.np)
 
 ---
 
-## `02 — Technology & Tools`
+## `02. TECH STACK`
 
 <div align="center">
 
-### Languages & Development
-
-<img src="https://skillicons.dev/icons?i=html,css,js,ts,php,python" />
-
-### Frameworks & Backend
-
-<img src="https://skillicons.dev/icons?i=react,nextjs,nodejs,express" />
-
-### Database & Developer Tools
-
-<img src="https://skillicons.dev/icons?i=mysql,mongodb,git,github,vscode,figma" />
+<img src="https://skillicons.dev/icons?i=html,css,js,ts,react,nextjs,nodejs,express,php,python,mysql,mongodb,git,github,vscode,figma">
 
 </div>
 
 ---
 
-## `03 — Featured Projects`
+## `03. FEATURED PROJECTS`
 
 <div align="center">
 
 <a href="https://github.com/rohitkhatri1815/rohitkhatri1815.github.io">
-<img src="https://github-readme-stats.vercel.app/api/pin/?username=rohitkhatri1815&repo=rohitkhatri1815.github.io&theme=github_dark&hide_border=true" />
+<img src="https://github-readme-stats.vercel.app/api/pin/?username=rohitkhatri1815&repo=rohitkhatri1815.github.io&theme=github_dark&hide_border=true">
 </a>
 
 <a href="https://github.com/rohitkhatri1815/Khatrirohit">
-<img src="https://github-readme-stats.vercel.app/api/pin/?username=rohitkhatri1815&repo=Khatrirohit&theme=github_dark&hide_border=true" />
+<img src="https://github-readme-stats.vercel.app/api/pin/?username=rohitkhatri1815&repo=Khatrirohit&theme=github_dark&hide_border=true">
 </a>
 
 </div>
 
 ---
 
-## `04 — GitHub Performance`
+## `04. GITHUB STATISTICS`
 
 <div align="center">
 
-<img width="49%" src="https://github-readme-stats.vercel.app/api?username=rohitkhatri1815&show_icons=true&theme=github_dark&hide_border=true&include_all_commits=true" />
+<img width="48%" src="https://github-readme-stats.vercel.app/api?username=rohitkhatri1815&show_icons=true&theme=github_dark&hide_border=true">
 
-<img width="49%" src="https://github-readme-stats.vercel.app/api/top-langs/?username=rohitkhatri1815&layout=compact&theme=github_dark&hide_border=true" />
+<img width="48%" src="https://github-readme-stats.vercel.app/api/top-langs/?username=rohitkhatri1815&layout=compact&theme=github_dark&hide_border=true">
 
-<br/>
+<br><br>
 
-<img width="65%" src="https://streak-stats.demolab.com?user=rohitkhatri1815&theme=github-dark-blue&hide_border=true" />
+<img width="65%" src="https://streak-stats.demolab.com?user=rohitkhatri1815&theme=github-dark-blue&hide_border=true">
 
 </div>
 
 ---
 
-## `05 — Contribution Timeline`
+## `05. CONTRIBUTION GRAPH`
 
 <div align="center">
 
-<img src="https://github-readme-activity-graph.vercel.app/graph?username=rohitkhatri1815&bg_color=0d1117&color=00ff88&line=00cc88&point=ffffff&area=true&hide_border=true" width="100%" />
+<img src="https://github-readme-activity-graph.vercel.app/graph?username=rohitkhatri1815&bg_color=0d1117&color=39ff14&line=39ff14&point=ffffff&area=true&hide_border=true" width="100%">
 
 </div>
 
 ---
 
-## `06 — Developer Connect`
+## `06. CONNECT WITH ME`
 
 <div align="center">
 
 <a href="https://www.khatrirohit.com.np">
-<img src="https://img.shields.io/badge/PORTFOLIO-Visit%20Website-00cc88?style=for-the-badge&logo=google-chrome&logoColor=white" />
+<img src="https://img.shields.io/badge/WEBSITE-39FF14?style=for-the-badge&logo=google-chrome&logoColor=black">
 </a>
 
-<a href="mailto:xettriprince
+<a href="mailto:xettriprince2016@gmail.com">
+<img src="https://img.shields.io/badge/EMAIL-39FF14?style=for-the-badge&logo=gmail&logoColor=black">
+</a>
+
+<a href="https://linkedin.com/in/rohitkhatri1815">
+<img src="https://img.shields.io/badge/LINKEDIN-39FF14?style=for-the-badge&logo=linkedin&logoColor=black">
+</a>
+
+<a href="https://twitter.com/rohitkhatri1815">
+<img src="https://img.shields.io/badge/TWITTER-39FF14?style=for-the-badge&logo=x&logoColor=black">
+</a>
+
+<a href="https://dev.to/rohitkhatri1815">
+<img src="https://img.shields.io/badge/DEV.TO-39FF14?style=for-the-badge&logo=dev.to&logoColor=black">
+</a>
+
+<a href="https://instagram.com/rohittkhatri">
+<img src="https://img.shields.io/badge/INSTAGRAM-39FF14?style=for-the-badge&logo=instagram&logoColor=black">
+</a>
+
+</div>
+
+---
+
+<div align="center">
+
+```text
+> SYSTEM STATUS: ONLINE
+> CODE. CREATE. INNOVATE.
+> NEVER STOP LEARNING.
+```
+
+**Less noise. More code.**
+
+</div>
